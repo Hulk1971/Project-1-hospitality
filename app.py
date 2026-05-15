@@ -37,24 +37,59 @@ def index():
             )
             db.session.add(new_customer)
             db.session.commit()
-            return '<h1>Success! Data stored safely.</h1><br><a href="/">Go Back</a>'
+            return '''
+            <div style="font-family:sans-serif; text-align:center; margin-top:50px; padding:30px;">
+                <div style="background:#d4edda; color:#155724; border:1px solid #c3e6cb; padding:20px; display:inline-block; border-radius:8px;">
+                    <h2>🎉 Success!</h2>
+                    <p>Paper feedback data stored securely on your MacBook.</p>
+                    <hr style="border-top:1px solid #c3e6cb;">
+                    <a href="/" style="background:#007bff; color:white; text-decoration:none; padding:10px 20px; border-radius:4px; display:inline-block; margin-top:10px;">Log Another Feedback Form</a>
+                </div>
+            </div>
+            '''
         except Exception as e:
-            return f"Error storing data: {str(e)}"
+            return f'<div style="color:red; margin:50px;">Error storing data: {str(e)}</div>'
             
     return '''
-    <div style="font-family:sans-serif; max-width:400px; margin:40px auto; padding:20px; border:1px solid #ccc; border-radius:8px;">
-        <h2 style="text-align:center; color:#333;">Hospitality Feedback Form</h2>
-        <form method="POST">
-            <label>Customer Name:</label><br><input type="text" name="name" required style="width:100%; margin-bottom:15px; padding:8px;"><br>
-            <label>Phone Number:</label><br><input type="text" name="phone" required style="width:100%; margin-bottom:15px; padding:8px;"><br>
-            <label>Address:</label><br><textarea name="address" style="width:100%; margin-bottom:15px; padding:8px; height:60px;"></textarea><br>
-            <label>Date of Birth:</label><br><input type="date" name="dob" required style="width:100%; margin-bottom:15px; padding:8px;"><br>
-            <label>Anniversary (Optional):</label><br><input type="date" name="anniversary" style="width:100%; margin-bottom:20px; padding:8px;"><br>
-            <input type="submit" value="Save Paper Feedback" style="width:100%; padding:10px; background:#007bff; color:white; border:none; border-radius:4px; font-size:16px; cursor:pointer;">
-        </form>
-    </div>
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <title>Hospitality Feedback Portal</title>
+    </head>
+    <body style="background:#f8f9fa; font-family:sans-serif; padding:20px;">
+        <div style="max-width: 450px; margin: 50px auto; background:white; border-radius:8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); border: 1px solid #e1e4e6; overflow:hidden;">
+            <div style="background:#212529; color:white; text-align:center; padding:20px;">
+                <h3 style="margin:0;">📋 Hospitality Feedback Entry</h3>
+            </div>
+            <div style="padding:25px;">
+                <form method="POST">
+                    <div style="margin-bottom:15px;">
+                        <label style="display:block; margin-bottom:5px; font-weight:bold; color:#495057;">Customer Full Name</label>
+                        <input type="text" name="name" placeholder="John Doe" required style="width:95%; padding:10px; border:1px solid #ced4da; border-radius:4px;">
+                    </div>
+                    <div style="margin-bottom:15px;">
+                        <label style="display:block; margin-bottom:5px; font-weight:bold; color:#495057;">Phone Number</label>
+                        <input type="tel" name="phone" placeholder="07123 456789" required style="width:95%; padding:10px; border:1px solid #ced4da; border-radius:4px;">
+                    </div>
+                    <div style="margin-bottom:15px;">
+                        <label style="display:block; margin-bottom:5px; font-weight:bold; color:#495057;">Postal Address</label>
+                        <textarea name="address" rows="2" placeholder="Street name, City" style="width:95%; padding:10px; border:1px solid #ced4da; border-radius:4px; font-family:sans-serif;"></textarea>
+                    </div>
+                    <div style="margin-bottom:15px;">
+                        <label style="display:block; margin-bottom:5px; font-weight:bold; color:#495057;">Date of Birth</label>
+                        <input type="date" name="dob" required style="width:95%; padding:10px; border:1px solid #ced4da; border-radius:4px;">
+                    </div>
+                    <div style="margin-bottom:20px;">
+                        <label style="display:block; margin-bottom:5px; font-weight:bold; color:#495057;">Anniversary Date (Optional)</label>
+                        <input type="date" name="anniversary" style="width:95%; padding:10px; border:1px solid #ced4da; border-radius:4px;">
+                    </div>
+                    <button type="submit" style="width:100%; background:#212529; color:white; border:none; padding:12px; border-radius:4px; font-size:16px; font-weight:bold; cursor:pointer;">Save Paper Feedback</button>
+                </form>
+            </div>
+        </div>
+    </body>
+    </html>
     '''
 
 if __name__ == '__main__':
     app.run(debug=True, port=5001)
-

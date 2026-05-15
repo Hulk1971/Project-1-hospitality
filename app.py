@@ -1,5 +1,7 @@
 import os
-from flask import Flask, render_template, request, redirect
+import io
+import pandas as pd
+from flask import Flask, render_template, request, redirect, url_for, Response
 from flask_sqlalchemy import SQLAlchemy
 from datetime import datetime
 
@@ -44,6 +46,7 @@ def index():
                     <p>Paper feedback data stored securely on your MacBook.</p>
                     <hr style="border-top:1px solid #c3e6cb;">
                     <a href="/" style="background:#007bff; color:white; text-decoration:none; padding:10px 20px; border-radius:4px; display:inline-block; margin-top:10px;">Log Another Feedback Form</a>
+                    <a href="/manager" style="background:#6c757d; color:white; text-decoration:none; padding:10px 20px; border-radius:4px; display:inline-block; margin-top:10px; margin-left:10px;">View Manager Dashboard</a>
                 </div>
             </div>
             '''
@@ -53,14 +56,10 @@ def index():
     return '''
     <!DOCTYPE html>
     <html>
-    <head>
-        <title>Hospitality Feedback Portal</title>
-    </head>
+    <head><title>Hospitality Feedback Portal</title></head>
     <body style="background:#f8f9fa; font-family:sans-serif; padding:20px;">
         <div style="max-width: 450px; margin: 50px auto; background:white; border-radius:8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); border: 1px solid #e1e4e6; overflow:hidden;">
-            <div style="background:#212529; color:white; text-align:center; padding:20px;">
-                <h3 style="margin:0;">📋 Hospitality Feedback Entry</h3>
-            </div>
+            <div style="background:#212529; color:white; text-align:center; padding:20px;"><h3 style="margin:0;">📋 Hospitality Feedback Entry</h3></div>
             <div style="padding:25px;">
                 <form method="POST">
                     <div style="margin-bottom:15px;">
@@ -85,6 +84,7 @@ def index():
                     </div>
                     <button type="submit" style="width:100%; background:#212529; color:white; border:none; padding:12px; border-radius:4px; font-size:16px; font-weight:bold; cursor:pointer;">Save Paper Feedback</button>
                 </form>
+                <div style="text-align:center; margin-top:15px;"><a href="/manager" style="color:#6c757d; font-size:14px;">Go to Manager Dashboard</a></div>
             </div>
         </div>
     </body>
@@ -96,14 +96,14 @@ def manager_dashboard():
     authenticated = False
     error_msg = ""
     
-    if request.method == 'POST':
-        passcode = request.form.get('passcode')
-        if passcode == "Jayesh2026":
+    if request.method == 'POST' and 'passcode' in request.form:
+        if request.form.get('passcode') == "Jayesh2026":
             authenticated = True
         else:
             error_msg = "❌ Invalid Passcode. Access Denied."
             
-    if authenticated:
+    # Keep the user logged in during file actions
+    if request.args.get('auth') == 'true' or authenticated:
         customers = Customer.query.order_by(Customer.name).all()
         table_rows = ""
         for c in customers:
@@ -114,15 +114,31 @@ def manager_dashboard():
                 <td style="padding:12px; border-bottom:1px solid #dee2e6;">{c.address or 'N/A'}</td>
                 <td style="padding:12px; border-bottom:1px solid #dee2e6;">{c.dob.strftime('%d %b %Y')}</td>
                 <td style="padding:12px; border-bottom:1px solid #dee2e6;">{c.anniversary.strftime('%d %b %Y') if c.anniversary else 'N/A'}</td>
+                <td style="padding:12px; border-bottom:1px solid #dee2e6; text-align:center;">
+                    <a href="/delete/{c.id}" onclick="return confirm('Are you sure you want to delete this customer record?');" style="background:#dc3545; color:white; text-decoration:none; padding:5px 10px; border-radius:4px; font-size:12px; font-weight:bold;">Delete</a>
+                </td>
             </tr>
             '''
             
         return f'''
-        <div style="font-family:sans-serif; max-width:900px; margin:40px auto; padding:20px; background:white; border-radius:8px; box-shadow:0 4px 6px rgba(0,0,0,0.1); border:1px solid #e1e4e6;">
+        <div style="font-family:sans-serif; max-width:1000px; margin:40px auto; padding:20px; background:white; border-radius:8px; box-shadow:0 4px 6px rgba(0,0,0,0.1); border:1px solid #e1e4e6;">
             <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #212529; padding-bottom:15px; margin-bottom:20px;">
                 <h2 style="margin:0; color:#212529;">🔐 Secure Manager Dashboard</h2>
-                <a href="/" style="background:#007bff; color:white; text-decoration:none; padding:8px 15px; border-radius:4px; font-weight:bold; font-size:14px;">+ Add New Entry</a>
+                <div>
+                    <a href="/export" style="background:#28a745; color:white; text-decoration:none; padding:8px 15px; border-radius:4px; font-weight:bold; font-size:14px; margin-right:10px;">📥 Export Excel</a>
+                    <a href="/" style="background:#007bff; color:white; text-decoration:none; padding:8px 15px; border-radius:4px; font-weight:bold; font-size:14px;">+ Add New Entry</a>
+                </div>
             </div>
+            
+            <!-- Excel Import Tool Block -->
+            <div style="background:#f8f9fa; padding:15px; border-radius:6px; border:1px solid #dee2e6; margin-bottom:20px;">
+                <h4 style="margin:0 0 10px 0;">📤 Bulk Import Spreadsheet Rows</h4>
+                <form action="/import" method="POST" enctype="multipart/form-data" style="display:flex; align-items:center; gap:10px;">
+                    <input type="file" name="excel_file" accept=".xlsx, .xls" required style="font-size:14px;">
+                    <button type="submit" style="background:#17a2b8; color:white; border:none; padding:6px 12px; border-radius:4px; font-weight:bold; cursor:pointer; font-size:14px;">Upload & Parse</button>
+                </form>
+            </div>
+
             <table style="width:100%; border-collapse:collapse; text-align:left;">
                 <thead>
                     <tr style="background:#212529; color:white;">
@@ -131,10 +147,11 @@ def manager_dashboard():
                         <th style="padding:12px;">Address</th>
                         <th style="padding:12px;">Date of Birth</th>
                         <th style="padding:12px;">Anniversary</th>
+                        <th style="padding:12px; text-align:center;">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
-                    {table_rows or '<tr><td colspan="5" style="padding:20px; text-align:center; color:#6c757d;">No customer data records found.</td></tr>'}
+                    {table_rows or '<tr><td colspan="6" style="padding:20px; text-align:center; color:#6c757d;">No customer data records found.</td></tr>'}
                 </tbody>
             </table>
         </div>
@@ -151,6 +168,67 @@ def manager_dashboard():
         </form>
     </div>
     '''
+
+@app.route('/delete/<int:customer_id>')
+def delete_customer(customer_id):
+    customer = Customer.query.get_or_400(customer_id)
+    db.session.delete(customer)
+    db.session.commit()
+    return redirect(url_for('manager_dashboard', auth='true'))
+
+@app.route('/export')
+def export_excel():
+    customers = Customer.query.all()
+    data = []
+    for c in customers:
+        data.append({
+            "Name": c.name,
+            "Phone": c.phone,
+            "Address": c.address,
+            "Date of Birth": c.dob.strftime('%Y-%m-%d'),
+            "Anniversary": c.anniversary.strftime('%Y-%m-%d') if c.anniversary else ''
+        })
+    df = pd.DataFrame(data)
+    output = io.BytesIO()
+    with pd.ExcelWriter(output, engine='openpyxl') as writer:
+        df.to_excel(writer, index=False, sheet_name='Customer Records')
+    output.seek(0)
+    
+    return Response(
+        output.getvalue(),
+        mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-disposition": "attachment; filename=hospitality_customers.xlsx"}
+    )
+
+@app.route('/import', methods=['POST'])
+def import_excel():
+    if 'excel_file' not in request.files:
+        return redirect(url_for('manager_dashboard', auth='true'))
+    file = request.files['excel_file']
+    if file.filename == '':
+        return redirect(url_for('manager_dashboard', auth='true'))
+        
+    try:
+        df = pd.read_excel(file)
+        # Process and map Excel headings cleanly to our SQLite columns
+        for _, row in df.iterrows():
+            dob_val = pd.to_datetime(row['Date of Birth']).date()
+            anni_val = row.get('Anniversary')
+            anni_parsed = pd.to_datetime(anni_val).date() if pd.notna(anni_val) and str(anni_val).strip() != '' else None
+            
+            new_cust = Customer(
+                name=str(row['Name']),
+                phone=str(row['Phone']),
+                address=str(row['Address']) if pd.notna(row['Address']) else None,
+                dob=dob_val,
+                anniversary=anni_parsed
+            )
+            db.session.add(new_cust)
+        db.session.commit()
+    except Exception as e:
+        return f'<div style="font-family:sans-serif; margin:50px; color:red;"><h3>Parsing Error</h3><p>{str(e)}</p><br><a href="/manager?auth=true">Back to Dashboard</a></div>'
+        
+    return redirect(url_for('manager_dashboard', auth='true'))
 
 if __name__ == '__main__':
     app.run(debug=True, port=5001)

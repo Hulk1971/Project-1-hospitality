@@ -91,5 +91,66 @@ def index():
     </html>
     '''
 
+@app.route('/manager', methods=['GET', 'POST'])
+def manager_dashboard():
+    authenticated = False
+    error_msg = ""
+    
+    if request.method == 'POST':
+        passcode = request.form.get('passcode')
+        if passcode == "Jayesh2026":
+            authenticated = True
+        else:
+            error_msg = "❌ Invalid Passcode. Access Denied."
+            
+    if authenticated:
+        customers = Customer.query.order_by(Customer.name).all()
+        table_rows = ""
+        for c in customers:
+            table_rows += f'''
+            <tr>
+                <td style="padding:12px; border-bottom:1px solid #dee2e6;">{c.name}</td>
+                <td style="padding:12px; border-bottom:1px solid #dee2e6;">{c.phone}</td>
+                <td style="padding:12px; border-bottom:1px solid #dee2e6;">{c.address or 'N/A'}</td>
+                <td style="padding:12px; border-bottom:1px solid #dee2e6;">{c.dob.strftime('%d %b %Y')}</td>
+                <td style="padding:12px; border-bottom:1px solid #dee2e6;">{c.anniversary.strftime('%d %b %Y') if c.anniversary else 'N/A'}</td>
+            </tr>
+            '''
+            
+        return f'''
+        <div style="font-family:sans-serif; max-width:900px; margin:40px auto; padding:20px; background:white; border-radius:8px; box-shadow:0 4px 6px rgba(0,0,0,0.1); border:1px solid #e1e4e6;">
+            <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #212529; padding-bottom:15px; margin-bottom:20px;">
+                <h2 style="margin:0; color:#212529;">🔐 Secure Manager Dashboard</h2>
+                <a href="/" style="background:#007bff; color:white; text-decoration:none; padding:8px 15px; border-radius:4px; font-weight:bold; font-size:14px;">+ Add New Entry</a>
+            </div>
+            <table style="width:100%; border-collapse:collapse; text-align:left;">
+                <thead>
+                    <tr style="background:#212529; color:white;">
+                        <th style="padding:12px;">Name</th>
+                        <th style="padding:12px;">Phone Number</th>
+                        <th style="padding:12px;">Address</th>
+                        <th style="padding:12px;">Date of Birth</th>
+                        <th style="padding:12px;">Anniversary</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {table_rows or '<tr><td colspan="5" style="padding:20px; text-align:center; color:#6c757d;">No customer data records found.</td></tr>'}
+                </tbody>
+            </table>
+        </div>
+        '''
+
+    return f'''
+    <div style="font-family:sans-serif; max-width:350px; margin:100px auto; padding:30px; background:white; border-radius:8px; box-shadow:0 4px 6px rgba(0,0,0,0.1); border:1px solid #e1e4e6; text-align:center;">
+        <h2 style="margin-bottom:10px; color:#212529;">🔑 Verification Required</h2>
+        <p style="color:#6c757d; font-size:14px; margin-bottom:20px;">Enter manager credentials to unlock the feedback database file.</p>
+        {"<p style='color:red; font-size:14px; font-weight:bold;'>" + error_msg + "</p>" if error_msg else ""}
+        <form method="POST">
+            <input type="password" name="passcode" placeholder="Enter Admin Passcode" required style="width:90%; padding:12px; margin-bottom:20px; border:1px solid #ced4da; border-radius:4px; font-size:16px; text-align:center;">
+            <button type="submit" style="width:97%; background:#212529; color:white; border:none; padding:12px; border-radius:4px; font-size:16px; font-weight:bold; cursor:pointer;">Unlock System</button>
+        </form>
+    </div>
+    '''
+
 if __name__ == '__main__':
     app.run(debug=True, port=5001)
